@@ -1,6 +1,6 @@
 (function () {
   var FR = {
-    'meta.title': 'GamTech – Votre magasin d’électronique à Lomé',
+    'meta.title': 'GamTech Lomé – Souris, claviers, batteries & accessoires PC',
     'nav.home': 'Accueil',
     'nav.shop': 'Toute la boutique',
     'nav.arrivals': 'Nouveautés',
@@ -101,7 +101,7 @@
     'cat.Screens': 'Écrans',
   };
   var EN = {
-    'meta.title': 'GamTech – Your electronics store in Lomé',
+    'meta.title': 'GamTech Lomé – Mice, keyboards, batteries & PC accessories',
     'nav.home': 'Home',
     'nav.shop': 'Shop all',
     'nav.arrivals': 'New arrivals',

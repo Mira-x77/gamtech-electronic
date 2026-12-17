@@ -15,6 +15,85 @@
     return window.gsT ? window.gsT(key) : (fallback || key);
   }
 
+  var SITE = 'https://gamtech.store';
+
+  function upsertMeta(attr, key, content) {
+    var el = document.head.querySelector('meta[' + attr + '="' + key + '"]');
+    if (!el) {
+      el = document.createElement('meta');
+      el.setAttribute(attr, key);
+      document.head.appendChild(el);
+    }
+    el.setAttribute('content', content);
+  }
+
+  function upsertLink(rel, href) {
+    var el = document.head.querySelector('link[rel="' + rel + '"]');
+    if (!el) {
+      el = document.createElement('link');
+      el.setAttribute('rel', rel);
+      document.head.appendChild(el);
+    }
+    el.setAttribute('href', href);
+  }
+
+  function addSchema(data) {
+    var old = document.getElementById('pd-schema');
+    if (old) old.remove();
+    var el = document.createElement('script');
+    el.type = 'application/ld+json';
+    el.id = 'pd-schema';
+    el.textContent = JSON.stringify(data);
+    document.head.appendChild(el);
+  }
+
+  function seoForProduct(p) {
+    var hasPrice = p.price != null && p.price !== '' && Number(p.price) > 0;
+    var priceTxt = hasPrice ? formatCFA(p.price) : 'Prix sur demande';
+    var url = SITE + '/product/' + encodeURIComponent(p.id);
+    var img = p.img && !p.listOnly ? SITE + p.img : SITE + '/og-cover.jpg';
+    var desc = p.name + ' — ' + (p.cat || 'accessoire informatique') +
+      ' disponible chez GamTech à Lomé. ' + priceTxt + '. Commande WhatsApp +228 90 59 70 03.';
+
+    document.title = p.name + ' – GamTech Lomé';
+    upsertMeta('name', 'description', desc);
+    upsertMeta('name', 'robots', 'index,follow,max-image-preview:large');
+    upsertLink('canonical', url);
+    upsertMeta('property', 'og:type', 'product');
+    upsertMeta('property', 'og:site_name', 'GamTech');
+    upsertMeta('property', 'og:title', p.name + ' – GamTech Lomé');
+    upsertMeta('property', 'og:description', desc);
+    upsertMeta('property', 'og:url', url);
+    upsertMeta('property', 'og:image', img);
+    upsertMeta('name', 'twitter:card', 'summary_large_image');
+    upsertMeta('name', 'twitter:title', p.name + ' – GamTech Lomé');
+    upsertMeta('name', 'twitter:description', desc);
+    upsertMeta('name', 'twitter:image', img);
+
+    var schema = {
+      '@context': 'https://schema.org',
+      '@type': 'Product',
+      name: p.name,
+      sku: String(p.id),
+      category: p.cat || undefined,
+      description: desc,
+      image: [img],
+      url: url,
+      brand: { '@type': 'Brand', name: p.sub || 'GamTech' },
+    };
+    if (hasPrice) {
+      schema.offers = {
+        '@type': 'Offer',
+        url: url,
+        priceCurrency: 'XOF',
+        price: Number(p.price),
+        availability: 'https://schema.org/InStock',
+        seller: { '@type': 'Organization', name: 'GamTech' },
+      };
+    }
+    addSchema(schema);
+  }
+
   function addToCart(product, qty) {
     var box = document.getElementById('pd-ct-items');
     if (!box) {
@@ -53,6 +132,7 @@
     }
 
     document.title = 'GamTech – ' + p.name;
+    seoForProduct(p);
     document.getElementById('pd-title').textContent = p.name;
     document.getElementById('pd-brand').textContent = p.sub || p.cat || 'GamTech';
     document.getElementById('pd-sub').textContent = p.cat || '';

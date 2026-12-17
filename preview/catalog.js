@@ -159,7 +159,11 @@ function findMatches(nameQ, modelQ) {
   const q = queryLabel(nameQ, modelQ).toLowerCase();
   return products()
     .map((p) => {
-      const hay = haystack(p);
+      // Image-less rows are bare model numbers (HP 15 BS, J60J5, 65W…) that are
+      // easy to mix up across categories, so they only match their own name.
+      // Photo products keep the broader name/category/model matching.
+      const textOnly = !p.img || p.listOnly;
+      const hay = textOnly ? tokens(p.name).join(' ') : haystack(p);
       const nameLow = String(p.name || '').toLowerCase();
       const nameHit = !nameToks.length || hasAllTokens(hay, nameToks);
       const modelHit = !modelToks.length || hasAllTokens(hay, modelToks);

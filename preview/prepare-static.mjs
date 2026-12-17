@@ -8,6 +8,37 @@ const pub = path.join(root, 'preview/public');
 const imgSrc = path.join(root, 'wp-content/uploads/product-images');
 const assets = path.join(root, 'wp-content/themes/woodmart-child/assets');
 const catalogFile = path.join(root, 'preview/catalog-data.js');
+const SITE = 'https://gamtech.store';
+
+const ICON_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#a78bfa"/>
+      <stop offset="0.55" stop-color="#7c3aed"/>
+      <stop offset="1" stop-color="#4c1d95"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="116" fill="url(#g)"/>
+  <circle cx="256" cy="256" r="156" fill="#ffffff" fill-opacity="0.10"/>
+  <path d="M136 136 L277 476 L328 328 L476 277 Z" fill="#ffffff"/>
+</svg>`;
+
+const OG_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630">
+  <defs>
+    <linearGradient id="fade" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0a0a0c" stop-opacity="0.08"/>
+      <stop offset="0.45" stop-color="#0a0a0c" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#0a0a0c" stop-opacity="0.95"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="630" fill="url(#fade)"/>
+  <rect x="64" y="62" width="372" height="48" rx="24" fill="#7c3aed"/>
+  <text x="90" y="94" font-family="Poppins, Arial, Helvetica, sans-serif" font-size="19" font-weight="700" letter-spacing="3" fill="#ffffff">MAGASIN INFORMATIQUE</text>
+  <text x="62" y="468" font-family="Poppins, Arial, Helvetica, sans-serif" font-size="86" font-weight="800" letter-spacing="1" fill="#ffffff">GAM-TECH</text>
+  <text x="66" y="520" font-family="Poppins, Arial, Helvetica, sans-serif" font-size="30" font-weight="500" fill="#c4b5fd">Souris · Claviers · Batteries · Stockage · Réseau</text>
+  <text x="66" y="568" font-family="Poppins, Arial, Helvetica, sans-serif" font-size="24" font-weight="500" fill="#e4e4e7">Lomé, Togo · WhatsApp +228 90 59 70 03</text>
+  <rect x="0" y="624" width="1200" height="6" fill="#7c3aed"/>
+</svg>`;
 
 function copyFile(from, to) {
   fs.mkdirSync(path.dirname(to), { recursive: true });
@@ -30,6 +61,99 @@ async function writeWebImage(from, to) {
   } else {
     await img.jpeg({ quality: 76, mozjpeg: true }).toFile(to);
   }
+}
+
+function pngToIco(png, size) {
+  const header = Buffer.alloc(6);
+  header.writeUInt16LE(0, 0);
+  header.writeUInt16LE(1, 2);
+  header.writeUInt16LE(1, 4);
+  const entry = Buffer.alloc(16);
+  entry.writeUInt8(size >= 256 ? 0 : size, 0);
+  entry.writeUInt8(size >= 256 ? 0 : size, 1);
+  entry.writeUInt16LE(1, 4);
+  entry.writeUInt16LE(32, 6);
+  entry.writeUInt32LE(png.length, 8);
+  entry.writeUInt32LE(22, 12);
+  return Buffer.concat([header, entry, png]);
+}
+
+// Favicons, social cover, robots and sitemap. Google picks the favicon and
+// snippet from these, so they are rebuilt with every deploy.
+async function writeSeo(list) {
+  fs.writeFileSync(path.join(pub, 'favicon.svg'), ICON_SVG);
+  const iconBuf = Buffer.from(ICON_SVG);
+  const rendered = {};
+  for (const size of [32, 48, 96, 180, 192, 512]) {
+    const png = await sharp(iconBuf, { density: 384 }).resize(size, size).png().toBuffer();
+    rendered[size] = png;
+    fs.writeFileSync(
+      path.join(pub, size === 180 ? 'apple-touch-icon.png' : `favicon-${size}.png`),
+      png
+    );
+  }
+  fs.writeFileSync(path.join(pub, 'favicon.ico'), pngToIco(rendered[48], 48));
+
+  const storefront = path.join(assets, 'images/storefront.jpg');
+  if (fs.existsSync(storefront)) {
+    const base = await sharp(storefront, { failOn: 'none' })
+      .resize(1200, 630, { fit: 'cover', position: 'centre' })
+      .toBuffer();
+    await sharp(base)
+      .composite([{ input: Buffer.from(OG_SVG) }])
+      .jpeg({ quality: 84, mozjpeg: true })
+      .toFile(path.join(pub, 'og-cover.jpg'));
+  }
+
+  fs.writeFileSync(
+    path.join(pub, 'manifest.webmanifest'),
+    JSON.stringify({
+      name: 'GamTech',
+      short_name: 'GamTech',
+      description: "Magasin d'électronique et d'informatique à Lomé",
+      start_url: '/',
+      display: 'standalone',
+      background_color: '#0c0c0e',
+      theme_color: '#0c0c0e',
+      icons: [
+        { src: '/favicon-192.png', sizes: '192x192', type: 'image/png' },
+        { src: '/favicon-512.png', sizes: '512x512', type: 'image/png' },
+      ],
+    }, null, 2)
+  );
+
+  fs.writeFileSync(
+    path.join(pub, 'robots.txt'),
+    [
+      'User-agent: *',
+      'Allow: /',
+      'Disallow: /admin01',
+      'Disallow: /admin.html',
+      'Disallow: /order.html',
+      'Disallow: /overrides.json',
+      '',
+      'Sitemap: ' + SITE + '/sitemap.xml',
+      '',
+    ].join('\n')
+  );
+
+  const today = new Date().toISOString().slice(0, 10);
+  const urls = [
+    `<url><loc>${SITE}/</loc><lastmod>${today}</lastmod><changefreq>daily</changefreq><priority>1.0</priority></url>`,
+  ];
+  for (const p of list) {
+    if (!p || p.hidden) continue;
+    urls.push(
+      `<url><loc>${SITE}/product/${encodeURIComponent(p.id)}</loc><lastmod>${today}</lastmod><priority>${p.img && !p.listOnly ? '0.8' : '0.5'}</priority></url>`
+    );
+  }
+  fs.writeFileSync(
+    path.join(pub, 'sitemap.xml'),
+    '<?xml version="1.0" encoding="UTF-8"?>\n' +
+      '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
+      urls.join('\n') +
+      '\n</urlset>\n'
+  );
 }
 
 async function main() {
@@ -95,6 +219,11 @@ async function main() {
   }
 
   console.log('Prepared static public folder:', copied, 'product images');
+
+  const catalogText = fs.readFileSync(catalogFile, 'utf8');
+  const list = JSON.parse(catalogText.slice(catalogText.indexOf('['), catalogText.lastIndexOf(']') + 1));
+  await writeSeo(list);
+  console.log('Prepared SEO assets:', list.length, 'sitemap entries');
 }
 
 main().catch((err) => {
