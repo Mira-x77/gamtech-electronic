@@ -79,7 +79,7 @@ function listRowHTML(p) {
     </button>
     <div class="gs-card-body">
       <span class="gs-card-brand">${esc(p.sub || p.cat || 'GamTech')}</span>
-      <a href="#" class="gs-card-name" data-pd="${esc(p.id)}">${esc(p.name)}</a>
+      <a href="/product/${encodeURIComponent(p.id)}" class="gs-card-name" data-pd="${esc(p.id)}">${esc(p.name)}</a>
       <div class="gs-card-price">${priceHTML(p)}</div>
     </div>
     <a href="#" class="gs-add-btn" data-id="${esc(p.id)}" data-price="${addPrice}" data-name="${esc(p.name)}" data-img="">
@@ -96,7 +96,7 @@ function cardHTML(p) {
     <button type="button" class="gs-card-img" data-pd="${esc(p.id)}" aria-label="${esc(p.name)}"><img src="${esc(p.img)}" alt="${esc(p.name)}" decoding="async"></button>
     <div class="gs-card-body">
       <span class="gs-card-brand">${esc(p.sub || p.cat || 'GamTech')}</span>
-      <a href="#" class="gs-card-name" data-pd="${esc(p.id)}">${esc(p.name)}</a>
+      <a href="/product/${encodeURIComponent(p.id)}" class="gs-card-name" data-pd="${esc(p.id)}">${esc(p.name)}</a>
       <div class="gs-card-price">${priceHTML(p)}</div>
     </div>
     <a href="#" class="gs-add-btn" data-id="${esc(p.id)}" data-price="${addPrice}" data-name="${esc(p.name)}" data-img="${esc(p.img || '')}">
@@ -585,16 +585,16 @@ function goHash(hash) {
   return scrollMainTo(id);
 }
 
-// Clicking a card image or a product name opens its detail page.
+// Clicking a card image or a product name opens its detail page. Names are
+// real links so crawlers can follow every product URL; images are buttons.
 document.addEventListener('click', (e) => {
   const link = e.target.closest('a[data-pd]');
+  if (link) return;
   const imgBtn = e.target.closest('.gs-card-img[data-pd]');
-  const hit = link || imgBtn;
-  if (!hit) return;
-  e.preventDefault();
-  const id = hit.getAttribute('data-pd');
+  if (!imgBtn) return;
+  const id = imgBtn.getAttribute('data-pd');
   if (!id) return;
-  window.location.href = '/product.html?id=' + encodeURIComponent(id);
+  window.location.href = '/product/' + encodeURIComponent(id);
 });
 
 document.addEventListener('click', (e) => {

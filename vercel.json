@@ -4,10 +4,10 @@
   "buildCommand": "npm run build",
   "outputDirectory": "preview/dist",
   "installCommand": "npm install",
+  "cleanUrls": true,
   "rewrites": [
     { "source": "/admin01", "destination": "/admin01.html" },
-    { "source": "/admin01/", "destination": "/admin01.html" },
-    { "source": "/product/:id", "destination": "/product.html" }
+    { "source": "/admin01/", "destination": "/admin01.html" }
   ],
   "headers": [
     {

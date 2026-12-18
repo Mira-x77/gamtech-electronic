@@ -462,7 +462,7 @@ document.addEventListener('DOMContentLoaded',function(){
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(order)
     }).catch(function(){});
-    var orderPageUrl = window.location.origin + '/order.html?c=' + encodeOrder(order);
+    var orderPageUrl = window.location.origin + '/order?c=' + encodeOrder(order);
     var message = 'New order from ' + name + '\nCart ' + id + '\n\n';
     orderData.forEach(function(item, idx) {
       message += (idx + 1) + '. ' + item.name + '\n';

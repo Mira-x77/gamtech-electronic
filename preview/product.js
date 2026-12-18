@@ -121,6 +121,10 @@
   function init() {
     var params = new URLSearchParams(location.search);
     var id = params.get('id') || params.get('i') || '';
+    if (!id) {
+      var pm = location.pathname.match(/\/product\/([^/]+)\/?$/);
+      if (pm) id = decodeURIComponent(pm[1]);
+    }
     var p = (window.GAMTECH_PRODUCTS || []).find((x) => String(x.id) === String(id));
     var nf = document.getElementById('pd-nf');
     if (!p) {
@@ -131,7 +135,6 @@
       return;
     }
 
-    document.title = 'GamTech – ' + p.name;
     seoForProduct(p);
     document.getElementById('pd-title').textContent = p.name;
     document.getElementById('pd-brand').textContent = p.sub || p.cat || 'GamTech';

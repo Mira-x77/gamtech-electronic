@@ -54,11 +54,50 @@ function serveFolder(urlPrefix, dir) {
   };
 }
 
+// Vite's dev server does not know Vercel's cleanUrls, so emulate the static
+// product and catalogue routes while developing locally.
+function cleanRoutesDev() {
+  return {
+    name: 'clean-routes-dev',
+    configureServer(server) {
+      server.middlewares.use((req, res, next) => {
+        const raw = req.url || '';
+        const qIndex = raw.indexOf('?');
+        const pathname = qIndex === -1 ? raw : raw.slice(0, qIndex);
+        const search = qIndex === -1 ? '' : raw.slice(qIndex);
+        const m = pathname.match(/^\/product\/([^/]+?)\/?$/);
+        if (m) {
+          let id;
+          try { id = decodeURIComponent(m[1]); } catch (e) { return next(); }
+          if (/^[A-Za-z0-9_-]+$/.test(id)) {
+            const file = path.join(rootDir, 'preview/public/product', id + '.html');
+            if (fs.existsSync(file)) {
+              req.url = '/product/' + id + '.html' + search;
+              return next();
+            }
+          }
+          return next();
+        }
+        if (pathname === '/catalogue' || pathname === '/catalogue/') {
+          req.url = '/catalogue.html' + search;
+          return next();
+        }
+        if (pathname === '/order' || pathname === '/order/') {
+          req.url = '/order.html' + search;
+          return next();
+        }
+        return next();
+      });
+    },
+  };
+}
+
 export default defineConfig({
   root: path.join(rootDir, 'preview'),
   publicDir: path.join(rootDir, 'preview/public'),
   plugins: [
     serveFolder('/product-images/', path.join(rootDir, 'wp-content/uploads/product-images')),
+    cleanRoutesDev(),
     adminApi(rootDir),
   ],
   build: {
